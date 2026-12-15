@@ -1,0 +1,9 @@
+ultralytics>=8.2,<9.0
+torch>=2.1
+torchvision>=0.16
+opencv-python>=4.8
+numpy>=1.24
+PyYAML>=6.0
+pycocotools>=2.0.7
+pytest>=7.4
+

@@ -1,0 +1,72 @@
+# All paths may be absolute or relative to this file's parent directory.
+project: runs/visdrone_yolov8n_cbam
+seed: 42
+
+data:
+  # Created by scripts/prepare_visdrone.py. Use the *_augmented.yaml file for E1/E3.
+  baseline_yaml: data/visdrone_yolo.yaml
+  augmented_yaml: data/visdrone_yolo_augmented.yaml
+  class_names: [pedestrian, people, bicycle, car, van, truck, tricycle, awning-tricycle, bus, motor]
+
+model:
+  weights: yolov8n.pt
+  # YOLOv8n's P3 fusion C2f is layer 15. Set after checking `python scripts/inspect_model.py`.
+  p3_layer_index: 15
+  cbam:
+    reduction: 16
+    spatial_kernel: 7
+
+target_aware_augmentation:
+  enabled: true
+  # Offline derivatives are deterministic: same source data + seed => same images/labels.
+  output_dir: data/target_aware_train
+  copies_per_image: 1
+  probability: 0.70
+  min_visibility: 0.70
+  # A small box is selected preferentially when its area is no larger than this number.
+  small_area_px: 1024
+  # Crop size relative to source image; this is the scale perturbation control.
+  crop_scale: [0.55, 0.95]
+  output_size: 640
+
+train:
+  imgsz: 640
+  epochs: 100
+  batch: 8
+  device: ""               # e.g. "0" for first CUDA device, "cpu" for CPU
+  workers: 4
+  patience: 30
+  optimizer: auto
+  pretrained: true
+  # Explicit baseline augmentations. They are identical in E0--E3.
+  mosaic: 1.0
+  mixup: 0.0
+  fliplr: 0.5
+  degrees: 0.0
+  translate: 0.1
+  scale: 0.5
+  hsv_h: 0.015
+  hsv_s: 0.7
+  hsv_v: 0.4
+
+evaluation:
+  split: val
+  conf: 0.001
+  iou: 0.70
+  max_det: 300
+  small_area_max: 1024
+  device: ""
+
+benchmark:
+  imgsz: 640
+  batch: 1
+  warmup: 30
+  iterations: 100
+  device: ""
+
+experiments:
+  E0: {target_aware: false, cbam: false}
+  E1: {target_aware: true,  cbam: false}
+  E2: {target_aware: false, cbam: true}
+  E3: {target_aware: true,  cbam: true}
+
